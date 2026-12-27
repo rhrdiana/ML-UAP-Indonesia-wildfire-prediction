@@ -4,7 +4,7 @@ Ujian Akhir Praktikum (UAP) Machine Learning 2026 · Laboratorium Informatika, U
 
 **Herdiana Dwi Maharani**
 
-> **Live demo:** [simple-horn-villa-platform.trycloudflare.com](https://simple-horn-villa-platform.trycloudflare.com). 
+> **Live demo:**  
 
 ## Daftar Isi
 
