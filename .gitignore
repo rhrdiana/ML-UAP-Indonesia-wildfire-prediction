@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+node_modules/
+frontend/dist/
+.env
+.cdsapirc
+*.nc
+dataset/raw/
+dataset/processed/sequences/
