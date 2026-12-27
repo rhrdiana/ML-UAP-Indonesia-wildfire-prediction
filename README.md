@@ -2,13 +2,9 @@
 
 Ujian Akhir Praktikum (UAP) Machine Learning 2026 · Laboratorium Informatika, Universitas Muhammadiyah Malang
 
-**Herdiana Dwi Maharani** · <NIM> · <Kelas>
+**Herdiana Dwi Maharani**
 
 > **Live demo:** [simple-horn-villa-platform.trycloudflare.com](https://simple-horn-villa-platform.trycloudflare.com). 
-
-<p align="center"><img src="docs/images/dashboard.png" alt="Dashboard Single Testing" width="100%"><br><sub>Dashboard Single Testing: skor empat model dan posisi grid pada globe 3D.</sub></p>
-
----
 
 ## Daftar Isi
 
@@ -80,8 +76,6 @@ flowchart TD
 | Jalan dan batas wilayah | OpenStreetMap dan GADM |
 
 <p align="center"><img src="docs/images/peta-kepadatan-api.png" alt="Peta kepadatan titik api" width="90%"><br><sub>Kepadatan titik api per grid selama 2012-2025 (skala logaritmik).</sub></p>
-
-<p align="center"><img src="docs/images/insight.png" alt="Pola musiman dan tahunan" width="100%"><br><sub>Sekitar 76% titik api muncul pada Juli sampai Oktober. Tahun tertinggi adalah 2015.</sub></p>
 
 <p align="center"><img src="docs/images/korelasi.png" alt="Heatmap korelasi" width="90%"><br><sub>Korelasi antarvariabel. Curah hujan berkorelasi negatif dengan kejadian api.</sub></p>
 
