@@ -60,6 +60,8 @@ Empat model dibandingkan: **Transformer, GRU, MLP, dan Random Forest**, ditambah
 
 Metrik utama adalah **PR-AUC**, karena kelas "ada api" lebih sedikit daripada "tidak ada api".
 
+![Hasil Evaluasi Transformer](docs/images/evaluasi-transformer.jpg)
+
 | Model | Train (s.d. 2021) | Validation (2022–2023) | Test (2024–2025) |
 |---|---|---|---|
 | GRU | 0,836 | 0,777 | **0,767** |
@@ -131,6 +133,8 @@ Sumber: [jq5522/aml_indo_fires](https://huggingface.co/datasets/jq5522/aml_indo_
 
 Satu baris mewakili **satu grid dalam satu bulan**.
 
+![Peta kepadatan api](docs/images/peta-kepadatan-api.png)
+
 ---
 
 ## Metode
@@ -168,6 +172,7 @@ flowchart LR
 **4. Explainable AI**
 SHAP `TreeExplainer` untuk Random Forest dan `GradientExplainer` untuk model neural network.
 
+![Hasil SHAP](docs/images/shap.png)
 ---
 
 ## Struktur Proyek
