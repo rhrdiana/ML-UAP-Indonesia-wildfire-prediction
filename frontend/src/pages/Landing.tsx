@@ -52,7 +52,7 @@ function Gallery({ year, total }: { year: string; total: string }) {
         : <img key={i} src={`/karhutla/${i + 1}.jpeg`} alt={CAPTIONS[i]} onError={() => setMissing((m) => [...m, i])} />}
       <span className="info">
         <small>Tahun paling membara</small><strong>{year}</strong><small>{total} titik api</small>
-        <small>{CAPTIONS[i]} · Foto: CIFOR (CC BY-NC-SA)</small>
+        <small>{CAPTIONS[i]}</small>
         <span className="dots">{CAPTIONS.map((c, n) => <i key={c} className={n === i ? "on" : ""} />)}</span>
       </span>
     </button>

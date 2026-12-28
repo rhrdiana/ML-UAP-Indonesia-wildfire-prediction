@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { HBars, LineChart, MODEL_COLOR, MODEL_NAME, VBars } from "./charts";
 import { ErrorAnalysis } from "./ErrorAnalysis";
 import type { Errors } from "./ErrorAnalysis";
+import { TuningReport } from "./TuningReport";
+import type { Tuning } from "./TuningReport";
 import { API } from "../services/api";
 
 type Split = "train" | "val" | "test";
 type Stat = { rows: number; accuracy: number; precision: number; recall: number; f1: number; roc_auc: number; pr_auc: number; confusion: { tn: number; fp: number; fn: number; tp: number }; roc: number[][]; pr: number[][]; errors?: Errors };
-type Report = { models: Record<string, { threshold: number; splits: Record<Split, Stat> }> };
+type Report = { tuning?: Tuning; models: Record<string, { threshold: number; splits: Record<Split, Stat> }> };
 
 const SPLITS: [Split, string][] = [["train", "Train (s.d. 2021)"], ["val", "Validation (2022–2023)"], ["test", "Test (2024–2025)"]];
 const METRICS = [["accuracy", "Accuracy"], ["precision", "Precision"], ["recall", "Recall"], ["f1", "F1"], ["roc_auc", "ROC-AUC"], ["pr_auc", "PR-AUC"]] as const;
@@ -15,6 +17,7 @@ export function ModelReport() {
   const [data, setData] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [split, setSplit] = useState<Split>("test");
+  const [view, setView] = useState<"eval" | "tuning">("eval");
   const [metric, setMetric] = useState<(typeof METRICS)[number][0]>("pr_auc");
 
   useEffect(() => {
@@ -33,8 +36,17 @@ export function ModelReport() {
   const rate = (c0.tp + c0.fn) / (c0.tp + c0.fn + c0.fp + c0.tn || 1);
   const series = (key: "roc" | "pr") => names.map((m) => ({ name: MODEL_NAME[m], color: MODEL_COLOR[m], points: stat(m)[key] }));
 
+  const tabs = (
+    <div className="d-seg" role="group" aria-label="Bagian laporan">
+      <button type="button" className={view === "eval" ? "on" : ""} onClick={() => setView("eval")}>Evaluasi model</button>
+      <button type="button" className={view === "tuning" ? "on" : ""} onClick={() => setView("tuning")}>Tuning dan ensemble</button>
+    </div>
+  );
+  if (view === "tuning") return <>{tabs}<br /><TuningReport data={data.tuning} /></>;
+
   return (
     <>
+      {tabs}<br />
       <div className="d-seg" role="group" aria-label="Pilih data">
         {SPLITS.map(([k, label]) => <button type="button" key={k} className={split === k ? "on" : ""} onClick={() => setSplit(k)}>{label}</button>)}
       </div>

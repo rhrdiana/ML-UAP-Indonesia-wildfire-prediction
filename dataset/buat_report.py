@@ -91,5 +91,15 @@ for nama in models:
         }
         print(f"{nama:14s} {split:5s} PR-AUC={laporan['models'][nama]['splits'][split]['pr_auc']:.3f}")
 
+
+TUNING = Path("ml/artifacts/tuning")
+if (TUNING / "results.csv").exists():
+    laporan["tuning"] = {"results": pd.read_csv(TUNING / "results.csv").to_dict("records")}
+    if (TUNING / "gru_trials.csv").exists():
+        laporan["tuning"]["trials"] = pd.read_csv(TUNING / "gru_trials.csv").to_dict("records")
+    print("Hasil tuning dan ensemble ikut dimasukkan")
+else:
+    print("Belum ada ml/artifacts/tuning/results.csv. Jalankan notebook 14 sampai selesai.")
+
 OUT.write_text(json.dumps(laporan, default=float))
 print("Tersimpan:", OUT)

@@ -1,158 +1,302 @@
-# Pyro Wildfire Intelligence: Prediksi Risiko Karhutla Bulanan di Sumatra dan Kalimantan
+# Pyro Wildfire Intelligence
 
-Ujian Akhir Praktikum (UAP) Machine Learning 2026 · Laboratorium Informatika, Universitas Muhammadiyah Malang
+**See the spark before the blaze.**
 
-**Herdiana Dwi Maharani**
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.16-EE4C2C?logo=pytorch&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.10-F7931E?logo=scikitlearn&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19.3-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)
+![Dataset](https://img.shields.io/badge/Dataset-CC%20BY%204.0-lightgrey)
 
-> **Live demo:**  
+Sistem prediksi risiko kebakaran hutan dan lahan (karhutla) bulanan untuk **Sumatra dan Kalimantan**. Setiap grid 0,25° (±28 × 28 km) diprediksi apakah akan memiliki titik api pada **bulan berikutnya**.
 
-## Daftar Isi
+Empat model dibandingkan: **Transformer, GRU, MLP, dan Random Forest**, ditambah eksperimen **hyperparameter tuning** dan **ensemble**. Penjelasan prediksi memakai **SHAP**.
 
-1. [Ringkasan](#1-ringkasan)
-2. [Alur Kerja](#2-alur-kerja)
-3. [Dataset](#3-dataset)
-4. [Preprocessing dan Fitur](#4-preprocessing-dan-fitur)
-5. [Model](#5-model)
-6. [Hasil Evaluasi](#6-hasil-evaluasi)
-7. [Analisis](#7-analisis)
-8. [Aplikasi Web](#8-aplikasi-web)
-9. [Instalasi](#9-instalasi)
-10. [Reproduksi Training](#10-reproduksi-training)
-11. [Struktur Proyek](#11-struktur-proyek)
-12. [Referensi](#12-referensi)
+![Landing page Pyro Wildfire Intelligence](docs/images/landing.jpg)
 
 ---
 
-## 1. Ringkasan
+## Daftar Isi
 
-Proyek ini memprediksi apakah sebuah grid berukuran 0,25° (sekitar 28 × 28 km) akan memiliki titik api pada **bulan berikutnya**, berdasarkan riwayat 12 bulan terakhir, cuaca, dan kondisi lahan. Hasilnya dapat dipakai sebagai bahan penentuan prioritas patroli dan pencegahan.
+- [Batasan Penggunaan](#batasan-penggunaan)
+- [Fitur](#fitur)
+- [Hasil Evaluasi](#hasil-evaluasi)
+- [Hyperparameter Tuning dan Ensemble](#hyperparameter-tuning-dan-ensemble)
+- [Dataset](#dataset)
+- [Metode](#metode)
+- [Struktur Proyek](#struktur-proyek)
+- [Instalasi dan Menjalankan](#instalasi-dan-menjalankan)
+- [API](#api)
+- [Format CSV Batch Testing](#format-csv-batch-testing)
+- [Menampilkan Online](#menampilkan-online)
+- [Referensi](#referensi)
+- [Kredit](#kredit)
 
-Tiga model deep learning (**Transformer, GRU, MLP**) dibandingkan dengan **Random Forest** dan baseline sederhana. Seluruhnya disajikan melalui aplikasi web (FastAPI dan React) dengan penjelasan SHAP.
+---
 
-**Sorotan**
+## Batasan Penggunaan
 
-- 291.648 baris data dari 1.736 grid, Januari 2012 sampai Desember 2025.
-- Pembagian data berdasarkan waktu, sehingga model diuji pada periode yang tidak dipakai untuk melatihnya.
-- PR-AUC test terbaik 0,767 (GRU), dengan proporsi kelas positif sekitar 29%.
-- Backend memakai model tersimpan tanpa training ulang.
+> ⚠️ Sistem ini adalah **alat bantu**, bukan peringatan resmi. Sebagian peringatan bisa keliru dan sebagian kebakaran bisa terlewat.
 
-> Sistem ini merupakan alat bantu, bukan peringatan resmi.
+---
 
-## 2. Alur Kerja
+## Fitur
 
-```mermaid
-flowchart TD
-    A["Dataset mentah<br/>308.952 baris, 1.839 grid"] --> B["Filter Sumatra dan Kalimantan<br/>291.648 baris, 1.736 grid"]
-    B --> C["EDA dan analisis geospasial<br/>notebook 01-03"]
-    C --> D["Preprocessing<br/>notebook 04"]
-    D --> E["Feature engineering<br/>24 fitur, notebook 05"]
-    E --> F["Data tabular<br/>bulan terakhir"]
-    E --> G["Sequence 12 bulan<br/>notebook 06"]
-    F --> H["MLP dan Random Forest<br/>notebook 07, 09"]
-    G --> I["GRU dan Transformer<br/>notebook 08, 10"]
-    H --> J["Perbandingan dan evaluasi<br/>notebook 11-12"]
-    I --> J
-    J --> K["Explainable AI: SHAP<br/>notebook 13"]
-    K --> L["Model tersimpan<br/>ml/artifacts"]
-    L --> M["Backend FastAPI"] --> N["Dashboard React"]
-```
-
-## 3. Dataset
-
-| | |
+| Halaman | Fungsi |
 |---|---|
-| Sumber | [jq5522/aml_indo_fires](https://huggingface.co/datasets/jq5522/aml_indo_fires) (Hugging Face, CC BY 4.0) |
-| Ukuran asli | 308.952 baris, 1.839 grid, 26 kolom |
-| Ukuran dipakai | 291.648 baris, 1.736 grid, 15 provinsi |
-| Periode | Januari 2012 sampai Desember 2025 (168 bulan) |
-| Satuan data | Satu grid dalam satu bulan |
+| **Landing page** | Pengenalan proyek dan ringkasan insight karhutla |
+| **Single Testing** | Pilih grid di globe, lihat skor 4 model, tingkat risiko, dan penjelasan SHAP. Suhu, hujan, dan titik api bisa diubah untuk simulasi skenario |
+| **Batch Testing** | Unggah CSV, lihat sebaran hasil, SHAP gabungan, penjelasan per lokasi, dan unduh hasil |
+| **How It Works** | Tahapan machine learning dari data asli sampai evaluasi |
+| **Data Insights** | Sumber data, kamus kolom, dan pola kebakaran |
+| **Model Report** | Metrik train/validation/test, kurva ROC dan Precision–Recall, confusion matrix, analisis kesalahan, serta hasil tuning dan ensemble |
 
-| Kelompok data | Sumber asal |
+---
+
+## Hasil Evaluasi
+
+Metrik utama adalah **PR-AUC**, karena kelas "ada api" lebih sedikit daripada "tidak ada api".
+
+| Model | Train (s.d. 2021) | Validation (2022–2023) | Test (2024–2025) |
+|---|---|---|---|
+| GRU | 0,836 | 0,777 | **0,767** |
+| Transformer | 0,843 | 0,777 | 0,765 |
+| MLP | 0,824 | 0,770 | 0,755 |
+| Random Forest | 0,837 | 0,765 | 0,755 |
+
+Performa keempat model pada data test sangat berdekatan. GRU sedikit lebih tinggi.
+
+Accuracy, Precision, Recall, F1, ROC-AUC, dan confusion matrix dapat dilihat di halaman **Model Report** setelah menjalankan `python dataset/buat_report.py`.
+
+---
+
+## Hyperparameter Tuning dan Ensemble
+
+Eksperimen ini didokumentasikan dalam `notebooks/14_tuning_ensemble.ipynb`. **Seluruh keputusan pemodelan ditetapkan berdasarkan data validasi**, sedangkan data uji hanya digunakan untuk melaporkan hasil akhir.
+
+**Hyperparameter tuning GRU** (random search, 8 percobaan, seed 42, early stopping)
+
+| Hyperparameter | Nilai yang dicoba |
+|---|---|
+| Hidden size | 32, 64, 128 |
+| Jumlah layer | 1, 2 |
+| Dropout | 0,1 / 0,2 / 0,3 |
+| Learning rate | 0,0003 / 0,001 / 0,003 |
+| Weight decay | 0,00001 / 0,0001 / 0,001 |
+| Batch size | 512, 1024 |
+
+**Ensemble** (rata-rata skor, tanpa training ulang)
+
+| Nama | Anggota |
+|---|---|
+| Ensemble deep learning | Transformer, GRU tuned, MLP |
+| Ensemble semua | Transformer, GRU tuned, MLP, Random Forest |
+
+**Hasil** (diurutkan menurut validation; batas keputusan dipilih dari F1 terbaik pada validation)
+
+| Model | Val PR-AUC | Test PR-AUC | ROC-AUC | Accuracy | Precision | Recall | F1 | Batas |
+|---|---|---|---|---|---|---|---|---|
+| Ensemble deep learning | **0,7801** | 0,7694 | 0,8813 | 0,7935 | 0,6133 | 0,7795 | 0,6865 | 0,48 |
+| Ensemble semua | 0,7793 | 0,7692 | 0,8815 | 0,7960 | 0,6187 | 0,7727 | 0,6872 | 0,48 |
+| GRU tuned | 0,7793 | 0,7695 | 0,8809 | 0,7918 | 0,6101 | 0,7822 | 0,6855 | 0,48 |
+| Transformer | 0,7769 | 0,7647 | 0,8793 | 0,7922 | 0,6121 | 0,7744 | 0,6837 | 0,49 |
+| GRU | 0,7766 | 0,7671 | 0,8800 | 0,7953 | 0,6179 | 0,7707 | 0,6859 | 0,48 |
+| MLP | 0,7704 | 0,7553 | 0,8726 | 0,7829 | 0,5964 | 0,7780 | 0,6752 | 0,46 |
+| Random Forest | 0,7653 | 0,7555 | 0,8739 | 0,7728 | 0,5773 | 0,8084 | 0,6736 | 0,43 |
+
+**Kesimpulan:** peningkatannya sangat kecil. Dibanding GRU awal, PR-AUC test GRU tuned dan ensemble deep learning naik sekitar 0,002, sedangkan accuracy sedikit turun. Karena itu halaman Single dan Batch Testing tetap memakai empat model dasar.
+
+---
+
+## Dataset
+
+Sumber: [jq5522/aml_indo_fires](https://huggingface.co/datasets/jq5522/aml_indo_fires) (CC BY 4.0).
+
+| Data | Sumber |
 |---|---|
 | Titik api dan FRP | NASA FIRMS, VIIRS S-NPP |
-| Suhu, curah hujan, angin | ERA5 bulanan, Copernicus Climate Data Store |
+| Suhu, hujan, angin | ERA5 bulanan, Copernicus Climate Data Store |
 | Lahan gambut | Global Peatland Database / Global Forest Watch |
 | Konsesi sawit dan hutan tanaman | Global Forest Watch |
 | Jalan dan batas wilayah | OpenStreetMap dan GADM |
 
-<p align="center"><img src="docs/images/peta-kepadatan-api.png" alt="Peta kepadatan titik api" width="90%"><br><sub>Kepadatan titik api per grid selama 2012-2025 (skala logaritmik).</sub></p>
-
-<p align="center"><img src="docs/images/korelasi.png" alt="Heatmap korelasi" width="90%"><br><sub>Korelasi antarvariabel. Curah hujan berkorelasi negatif dengan kejadian api.</sub></p>
-
-## 4. Preprocessing dan Fitur
-
-| Tahap | Baris |
-|---|---:|
-| Data mentah | 308.952 |
-| Filter wilayah Sumatra dan Kalimantan | 291.648 |
-| Setelah fitur riwayat (11 bulan pertama tiap grid tidak lengkap) | 272.552 |
-| Berlabel (bulan terakhir belum memiliki target) | 270.816 |
-
-| Split | Periode target | Baris | Fungsi |
-|---|---|---:|---|
-| Train | sampai 2021 | 187.488 | Melatih model |
-| Validation | 2022-2023 | 41.664 | Early stopping, threshold, pemilihan model |
-| Test | 2024-2025 | 41.664 | Evaluasi akhir |
-
-- Imputasi median dan `StandardScaler` hanya dipelajari dari data train.
-- **11 fitur dasar:** cuaca, luas grid, gambut, sawit, hutan tanaman, dan jalan.
-- **13 fitur riwayat:** titik api dan FRP, lag 1 dan 2 bulan, bulan yang sama tahun lalu, jumlah bulan aktif, rata-rata bergerak hujan dan suhu, serta penanda musim.
-
-## 5. Model
-
-| Model | Arsitektur | Input | Threshold |
-|---|---|---|---:|
-| MLP | 24 → 128 → 64 → 1, ReLU, dropout 0,3 dan 0,2 | Bulan terakhir | 0,46 |
-| GRU | 2 layer, hidden 64, dropout 0,2 | Sequence 12 bulan | 0,48 |
-| Transformer | 2 encoder layer, 4 head, dimensi 64 | Sequence 12 bulan | 0,49 |
-| Random Forest | 200 pohon, minimal 50 sampel per daun | Bulan terakhir | 0,43 |
-
-**Pengaturan training neural network:** AdamW (learning rate 0,001, weight decay 0,0001), batch 1024, `BCEWithLogitsLoss` dengan bobot kelas, dan early stopping berdasarkan PR-AUC validation (patience 7 untuk MLP, 5 untuk GRU dan Transformer). Threshold tiap model dipilih dari F1 tertinggi pada data validation.
-
-**Alasan pemilihan:** MLP mewakili pendekatan tabular, sedangkan GRU dan Transformer membaca urutan waktu. Random Forest menjadi pembanding non-neural.
-
-## 6. Hasil Evaluasi
-
-Metrik utama adalah **PR-AUC** karena kelas "ada titik api" lebih sedikit.
-
-| Model | PR-AUC Train | PR-AUC Val | PR-AUC Test | ROC-AUC | Precision | Recall | F1 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **GRU** | 0,836 | 0,777 | **0,767** | **0,880** | **0,618** | 0,771 | **0,686** |
-| Transformer | 0,843 | 0,777 | 0,765 | 0,879 | 0,612 | 0,774 | 0,684 |
-| MLP | 0,824 | 0,770 | 0,755 | 0,873 | 0,596 | 0,778 | 0,675 |
-| Random Forest | 0,837 | 0,765 | 0,755 | 0,874 | 0,577 | **0,808** | 0,674 |
-| Persistence (baseline) | - | - | - | - | 0,600 | 0,611 | 0,606 |
-
-<p align="center"><img src="docs/images/perbandingan-model.png" alt="Perbandingan PR-AUC" width="85%"><br><sub>PR-AUC pada data train, validation, dan test.</sub></p>
-
-<p align="center"><img src="docs/images/evaluasi-transformer.png" alt="Evaluasi Transformer" width="90%"><br><sub>Transformer pada data test: confusion matrix, Precision-Recall, ROC, dan kalibrasi.</sub></p>
-
-## 7. Analisis
-
-- **Dibanding baseline:** keempat model menaikkan F1 dari 0,606 menjadi 0,674-0,686, terutama karena lebih banyak kejadian terdeteksi.
-- **Antarmodel:** GRU dan Transformer praktis setara. Selisihnya terlalu kecil untuk menyatakan salah satu lebih unggul.
-- **Jenis kesalahan:** pada Transformer terdapat 9.357 kejadian terdeteksi, 2.726 terlewat, dan 5.930 alarm palsu.
-- **Generalisasi:** PR-AUC train lebih tinggi 0,05-0,08 dibanding test, sehingga ada sedikit overfitting atau perbedaan pola antarperiode.
-- **Skor:** nilai keluaran model cenderung lebih tinggi daripada frekuensi kejadian, sehingga tidak dibaca sebagai persentase peluang.
-
-### Explainable AI
-
-SHAP `TreeExplainer` digunakan untuk Random Forest dan `GradientExplainer` untuk neural network. SHAP menjelaskan perhitungan model, bukan penyebab kebakaran.
-
-<p align="center"><img src="docs/images/shap.png" alt="SHAP satu grid" width="90%"><br><sub>Faktor SHAP untuk satu grid: oranye menaikkan skor, biru menurunkan.</sub></p>
-
-## 8. Aplikasi Web
-
-| Halaman | Fungsi |
+| Keterangan | Jumlah |
 |---|---|
-| Home | Pengenalan proyek dan insight karhutla |
-| Data Insights | Sumber data, kamus kolom, dan pola kebakaran |
-| Model Report | Metrik tiap split, kurva, confusion matrix, dan analisis kesalahan |
-| How It Works | Tahapan dari data asli sampai evaluasi |
-| Single Testing | Prediksi satu grid, simulasi skenario, dan penjelasan SHAP |
-| Batch Testing | Prediksi dari CSV, sebaran di globe, dan unduh hasil |
+| Data asli | 308.952 baris, 1.839 grid, 26 kolom |
+| Setelah filter Sumatra dan Kalimantan | 291.648 baris, 1.736 grid, 15 provinsi |
+| Periode | Januari 2012 – Desember 2025 (168 bulan) |
 
-### API
+Satu baris mewakili **satu grid dalam satu bulan**.
+
+---
+
+## Metode
+
+```mermaid
+flowchart LR
+    A[Data asli] --> B[Filter wilayah] --> C[Preprocessing] --> D[Feature engineering]
+    D --> E[Training 4 model] --> T[Tuning dan ensemble] --> F[Evaluasi] --> G[SHAP dan Dashboard]
+```
+
+**1. Preprocessing**
+- Data dibagi berdasarkan waktu untuk mencegah kebocoran data.
+- Imputasi median dan `StandardScaler` hanya di-*fit* pada data train.
+
+**2. Feature engineering (24 fitur)**
+- 11 fitur dasar: cuaca, luas grid, gambut, sawit, hutan tanaman, dan jalan.
+- 13 fitur riwayat: titik api dan FRP, lag 1 dan 2 bulan, bulan yang sama tahun lalu, jumlah bulan aktif, rata-rata bergerak hujan dan suhu, serta penanda musim.
+- Target: ada atau tidaknya titik api pada bulan t+1.
+
+| Split | Tahun target | Baris |
+|---|---|---|
+| Train | s.d. 2021 | 187.488 |
+| Validation | 2022–2023 | 41.664 |
+| Test | 2024–2025 | 41.664 |
+
+**3. Model**
+
+| Model | Arsitektur | Input |
+|---|---|---|
+| Transformer | 2 encoder layer, 4 head, dimensi 64 | 12 bulan terakhir |
+| GRU (*Gated Recurrent Unit*) | 2 layer, hidden 64 | 12 bulan terakhir |
+| MLP (*Multilayer Perceptron*) | 24 → 128 → 64 → 1 | Bulan terakhir |
+| Random Forest | Ensemble decision tree | Bulan terakhir |
+
+**4. Explainable AI**
+SHAP `TreeExplainer` untuk Random Forest dan `GradientExplainer` untuk model neural network.
+
+---
+
+## Struktur Proyek
+
+```
+PYRO-WILDFIRE-INTELLIGENCE/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                  # Endpoint FastAPI dan CORS
+│   │   └── services/
+│   │       └── predictor.py         # Muat model, fitur, prediksi, SHAP
+│   ├── cek_konsistensi.py           # Cek konsistensi backend
+│   └── requirements.txt
+├── frontend/
+│   ├── public/                      # Aset statis
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Navbar.tsx
+│   │   │   ├── ResultGlobe.tsx      # Globe hasil prediksi
+│   │   │   └── Scene.tsx
+│   │   ├── pages/
+│   │   │   ├── Landing.tsx          # Halaman depan
+│   │   │   ├── Testing.tsx          # Single dan Batch Testing
+│   │   │   ├── DashPages.tsx        # How It Works dan Data Insights
+│   │   │   ├── FirePatterns.tsx     # Pola kebakaran
+│   │   │   ├── ModelReport.tsx      # Laporan evaluasi
+│   │   │   ├── TuningReport.tsx     # Hasil tuning dan ensemble
+│   │   │   ├── ErrorAnalysis.tsx    # Analisis kesalahan
+│   │   │   ├── Explain.tsx          # Kesimpulan dan SHAP
+│   │   │   ├── charts.tsx           # Komponen grafik
+│   │   │   ├── validate.ts          # Validasi input dan CSV
+│   │   │   └── dash.css             # Gaya dashboard
+│   │   ├── services/
+│   │   │   └── api.ts               # Alamat API dan pemanggilan
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── .env.production              # VITE_API_URL untuk build
+│   ├── .oxlintrc.json
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── ml/
+│   └── artifacts/
+│       ├── transformer/
+│       ├── gru/
+│       ├── mlp/
+│       ├── random_forest/
+│       ├── preprocessing/           # Scaler dan objek preprocessing
+│       ├── tuning/                  # gru_tuned.pt, gru_trials.csv, results.csv
+│       └── best_model.json
+├── notebooks/
+│   ├── 01_data_understanding.ipynb
+│   ├── 02_exploratory_data_analysis.ipynb
+│   ├── 03_geospatial_analysis.ipynb
+│   ├── 04_data_preprocessing.ipynb
+│   ├── 05_feature_engineering.ipynb
+│   ├── 06_sequence_generation.ipynb
+│   ├── 07_mlp_experiment.ipynb
+│   ├── 08_gru_experiment.ipynb
+│   ├── 09_random_forest_experiment.ipynb
+│   ├── 10_transformer_experiment.ipynb
+│   ├── 11_model_comparison.ipynb
+│   ├── 12_model_evaluation.ipynb
+│   ├── 13_explainable_ai.ipynb
+│   └── 14_tuning_ensemble.ipynb
+├── dataset/
+│   ├── raw/                         # Data asli
+│   ├── processed/
+│   │   ├── features/                # Data hasil feature engineering
+│   │   ├── sequences/               # Data urutan 12 bulan
+│   │   └── frontend/                # Data untuk dashboard
+│   └── buat_report.py               # Membuat model_report.json
+├── docs/images/                     # Gambar untuk README
+├── .env.example
+├── docker-compose.yml
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Instalasi dan Menjalankan
+
+**Prasyarat:** Python 3.10+, Node.js 20.19+ atau 22.12+, dan folder `ml/artifacts` serta `dataset/processed` yang sudah terisi (dihasilkan dari notebook).
+
+Perintah berikut untuk **Windows PowerShell**.
+
+### 1. Clone dan siapkan Python
+
+```powershell
+git clone <URL-REPOSITORY>
+cd PYRO-WILDFIRE-INTELLIGENCE
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+### 2. Buat data Model Report
+
+```powershell
+python dataset/buat_report.py
+```
+
+### 3. Jalankan backend
+
+```powershell
+cd backend
+uvicorn app.main:app --reload --port 8000
+```
+
+### 4. Jalankan frontend (terminal baru)
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+| Alamat | Isi |
+|---|---|
+| http://localhost:5173 | Landing page |
+| http://localhost:5173/#/uji | Dashboard |
+| http://localhost:8000/docs | Dokumentasi API |
+
+---
+
+## API
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
@@ -175,7 +319,9 @@ Contoh body `POST /predict`:
 }
 ```
 
-### Format CSV Batch Testing
+---
+
+## Format CSV Batch Testing
 
 | Kolom | Wajib | Keterangan |
 |---|---|---|
@@ -191,63 +337,25 @@ pekanbaru,2025-09,0,100
 palangka raya,2025-09,1,50
 ```
 
-## 9. Instalasi
+---
 
-Prasyarat: Python 3.10+, Node.js 20+, serta folder `ml/artifacts` dan `dataset/processed` yang sudah terisi. Perintah untuk Windows PowerShell.
+## Live Demo Link
 
-```powershell
-git clone <URL-REPOSITORY>
-cd PYRO-WILDFIRE-INTELLIGENCE
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
-python dataset/buat_report.py
-```
+[simple-horn-villa-platform.trycloudflare.com](https://simple-horn-villa-platform.trycloudflare.com)
+---
 
-Terminal pertama (backend):
+## Referensi
 
-```powershell
-cd backend
-uvicorn app.main:app --reload --port 8000
-```
+1. Schroeder, W., Oliva, P., Giglio, L., & Csiszar, I. A. (2014). The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment. *Remote Sensing of Environment, 143*, 85–96. https://doi.org/10.1016/j.rse.2013.12.008
+2. Hersbach, H., Bell, B., Berrisford, P., et al. (2020). The ERA5 global reanalysis. *Quarterly Journal of the Royal Meteorological Society, 146*(730), 1999–2049. https://doi.org/10.1002/qj.3803
+3. Field, R. D., van der Werf, G. R., Fanin, T., et al. (2016). Indonesian fire activity and smoke pollution in 2015 show persistent nonlinear sensitivity to El Niño-induced drought. *Proceedings of the National Academy of Sciences, 113*(33), 9204–9209. https://doi.org/10.1073/pnas.1524888113
+4. Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems, 30*. https://arxiv.org/abs/1705.07874
+5. Vaswani, A., Shazeer, N., Parmar, N., et al. (2017). Attention is all you need. *Advances in Neural Information Processing Systems, 30*. https://arxiv.org/abs/1706.03762
 
-Terminal kedua (frontend):
+---
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+## Kredit
 
-Buka `http://localhost:5173`. Dokumentasi API tersedia di `http://localhost:8000/docs`.
-
-## 10. Reproduksi Training
-
-Pasang kebutuhan notebook dengan `pip install jupyter matplotlib`, lalu jalankan notebook di folder `notebooks/` secara berurutan dari **01** sampai **13**. Seed yang dipakai adalah 42. Hasil training ulang dapat sedikit berbeda antarperangkat.
-
-## 11. Struktur Proyek
-
-```
-PYRO-WILDFIRE-INTELLIGENCE/
-├── backend/app/
-│   ├── main.py               # Endpoint FastAPI
-│   └── services/predictor.py # Muat model, prediksi, SHAP
-├── frontend/src/
-│   ├── components/           # Navbar, globe, scene
-│   ├── pages/                # Landing dan dashboard
-│   └── services/             # Pemanggilan API
-├── ml/artifacts/             # Model tersimpan dan metrik
-├── dataset/
-│   ├── raw/
-│   ├── processed/
-│   └── buat_report.py        # Membuat data Model Report
-└── notebooks/                # 01–13: EDA sampai explainable AI
-```
-
-## 12. Referensi
-
-1. Dataset [jq5522/aml_indo_fires](https://huggingface.co/datasets/jq5522/aml_indo_fires), Hugging Face.
-2. Breiman, L. (2001). Random Forests. *Machine Learning*, 45, 5-32.
-3. Cho, K. et al. (2014). Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation. *EMNLP*.
-4. Vaswani, A. et al. (2017). Attention Is All You Need. *NeurIPS*.
-5. Lundberg, S. M., & Lee, S.-I. (2017). A Unified Approach to Interpreting Model Predictions. *NeurIPS*.
+- **Pengembang:** Herdiana Dwi Maharani
+- **Institusi:** Universitas Muhammadiyah Malang
+- **Data:** NASA FIRMS, Copernicus ERA5, Global Forest Watch, OpenStreetMap, GADM, dan dataset [jq5522/aml_indo_fires](https://huggingface.co/datasets/jq5522/aml_indo_fires)
