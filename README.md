@@ -27,6 +27,7 @@ Empat model dibandingkan: **Transformer, GRU, MLP, dan Random Forest**, ditambah
 - [Hyperparameter Tuning dan Ensemble](#hyperparameter-tuning-dan-ensemble)
 - [Dataset](#dataset)
 - [Metode](#metode)
+- [Error Analysis](#Error Analysis)
 - [Struktur Proyek](#struktur-proyek)
 - [Instalasi dan Menjalankan](#instalasi-dan-menjalankan)
 - [API](#api)
@@ -174,6 +175,34 @@ SHAP `TreeExplainer` untuk Random Forest dan `GradientExplainer` untuk model neu
 
 ![Hasil SHAP](docs/images/shap.png)
 ---
+
+## Error Analysis
+
+Dihitung pada data test (2024–2025): 41.664 sampel, dengan 12.083 di antaranya (29%) memiliki titik api.
+
+| Model | Terdeteksi (TP) | Alarm palsu (FP) | Terlewat (FN) | Aman benar (TN) |
+|---|---:|---:|---:|---:|
+| Transformer | 9.357 | 5.930 | 2.726 | 23.651 |
+| GRU | 9.312 | 5.758 | 2.771 | 23.823 |
+| MLP | 9.401 | 6.362 | 2.682 | 23.219 |
+| Random Forest | 9.768 | 7.152 | 2.315 | 22.429 |
+
+**Temuan utama**
+
+- Pada semua model, alarm palsu lebih banyak daripada kejadian yang terlewat. Model cenderung lebih sering memperingatkan.
+- GRU menghasilkan alarm palsu paling sedikit di antara empat model dasar.
+- Random Forest paling sedikit melewatkan kebakaran, tetapi alarm palsunya paling banyak.
+- Pada Transformer, sekitar 20% kondisi aman diberi peringatan dan 23% kejadian kebakaran terlewat.
+
+**Contoh alarm palsu**
+
+Grid 4522 (Kalimantan Tengah), target Agustus 2025: Transformer (0,75), GRU (0,53), dan Random Forest (0,45) menyatakan berisiko, MLP (0,34) menyatakan rendah, dan kenyataannya tidak ada titik api. Menurut SHAP pada Transformer, skor terutama dinaikkan oleh faktor musim dan curah hujan, walaupun riwayat api grid tersebut sedikit.
+
+**Implikasi penggunaan**
+
+Peringatan dipakai sebagai bahan penentuan prioritas dan perlu dikonfirmasi dengan pemantauan lapangan. Jika kejadian terlewat dianggap lebih merugikan, batas keputusan dapat diturunkan, dengan konsekuensi alarm palsu bertambah.
+
+![Evaluasi Transformer](docs/images/evaluasi-transformer.png)
 
 ## Struktur Proyek
 
@@ -345,8 +374,7 @@ palangka raya,2025-09,1,50
 ---
 
 ## Live Demo Link
-
-[simple-horn-villa-platform.trycloudflare.com](https://simple-horn-villa-platform.trycloudflare.com)
+[simple-horn-villa-platform.trycloudflare.com](https://buildings-work-demonstration-locks.trycloudflare.com)
 ---
 
 ## Referensi
