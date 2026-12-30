@@ -27,7 +27,7 @@ Empat model dibandingkan: **Transformer, GRU, MLP, dan Random Forest**, ditambah
 - [Hyperparameter Tuning dan Ensemble](#hyperparameter-tuning-dan-ensemble)
 - [Dataset](#dataset)
 - [Metode](#metode)
-- [Error Analysis](#Error Analysis)
+- [Error Analysis](#error-analysis)
 - [Struktur Proyek](#struktur-proyek)
 - [Instalasi dan Menjalankan](#instalasi-dan-menjalankan)
 - [API](#api)
